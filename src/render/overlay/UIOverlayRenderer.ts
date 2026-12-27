@@ -1271,8 +1271,8 @@ export class UIOverlayRenderer {
   /**
    * Where the "Customizable XP drops" plugin attaches a drop (l2-/template-plugin, BSD-2-Clause, at
    * 193e7539deb5, XpDropSceneOverlay): over the NPC's center, at its logical height but no higher than
-   * 140 units, so a tall boss's drops stay in view. Ours moves up where the NPC's health bar would
-   * cover it, whether or not the bar shows, so a drop does not jump when the bar appears.
+   * 140 units, so a tall boss's drops stay in view. Ours moves up where it would cover the
+   * NPC's health bar, whether or not the bar shows, so a drop does not jump when the bar appears.
    */
   buildXpDropAnchors(
     queue: RenderQueue,
@@ -1293,8 +1293,10 @@ export class UIOverlayRenderer {
       let bottom = point.y + OVERHEAD_TEXT_DESCENT;
       const bar = this.npcBarAnchor(npc, projection, interpFraction, currentTick);
       if (bar) {
-        const barTop = bar.y + UIOverlayRenderer.OSRS_HEALTHBAR_HEIGHT;
-        const barBottom = barTop + bar.headBar.height;
+        // The viewports center the bar on this line (`HealthBarOverlay.screenY`).
+        const barCenter = bar.y + UIOverlayRenderer.OSRS_HEALTHBAR_HEIGHT;
+        const barTop = barCenter - bar.headBar.height / 2;
+        const barBottom = barCenter + bar.headBar.height / 2;
         if (barTop < bottom && barBottom > bottom - UIOverlayRenderer.XP_DROP_ROW_HEIGHT) bottom = bar.y;
       }
       anchors.set(npc.id, { x: point.x, y: bottom });

@@ -228,6 +228,12 @@ describe('buildXpDropAnchors beside the health bar', () => {
     expect(bottomFor(1.25)).toBe(500 - 1.25 * 32);
   });
 
+  it('moves a drop that only the top edge of the bar would reach', () => {
+    // The drop's bottom edge is at 471. The 7px bar's top edge is at 471.5, then a pixel up at 470.5.
+    expect(bottomFor(1)).toBe(471);
+    expect(bottomFor(33 / 32)).toBe(467);
+  });
+
   it('leaves a drop at its own height when the bar is clear of it', () => {
     expect(bottomFor(4)).toBe(500 - 32 + 3);
   });

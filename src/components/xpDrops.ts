@@ -126,25 +126,26 @@ export class XpDropProjection {
     }
   }
 
-  /** How far below the spawn point a drop starts, to clear the ones still showing where it does. */
+  /**
+   * How far below the spawn point a drop starts: the first place clear of the ones still showing there.
+   * Always under the previous drop, slow drops of a fast weapon would walk down the screen without end.
+   */
   private startOffset(entry: XpDropEntry, options: XpDropOptions): number {
-    const showing: XpDropEntry[] = [];
+    // Every drop rises at one speed, so a place that is clear now stays clear.
+    const showing: number[] = [];
     for (let index = this.spawns.length - 1; index >= 0; index--) {
       const earlier = this.spawns[index].entry;
-      if (entry.bornAtMs - earlier.bornAtMs >= LIFETIME_MS) break;
-      if (!options.onTarget || earlier.targetId === entry.targetId) showing.push(earlier);
+      const ageMs = entry.bornAtMs - earlier.bornAtMs;
+      if (ageMs >= LIFETIME_MS) break;
+      if (options.onTarget && earlier.targetId !== entry.targetId) continue;
+      showing.push(earlier.startOffsetPx - (ageMs / 1000) * options.speed);
     }
-    if (options.speed === 0) {
-      // Drops that never rise free their place only by expiring, so take the first free one: under
-      // the previous drop, a fast weapon's drops would walk down the screen without end.
-      const taken = new Set(showing.map((earlier) => earlier.startOffsetPx));
-      let offset = 0;
-      while (taken.has(offset)) offset += STACK_SPACING_PX;
-      return offset;
+    let offset = 0;
+    for (const place of showing.sort((left, right) => left - right)) {
+      // A hair under the spacing, so rounding cannot close a gap that just fits.
+      if (place - offset > STACK_SPACING_PX - 0.001) break;
+      offset = Math.max(offset, place + STACK_SPACING_PX);
     }
-    const previous = showing[0];
-    if (!previous) return 0;
-    const ageMs = entry.bornAtMs - previous.bornAtMs;
-    return Math.max(0, previous.startOffsetPx - (ageMs / 1000) * options.speed + STACK_SPACING_PX);
+    return offset;
   }
 }

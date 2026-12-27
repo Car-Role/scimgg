@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { OVERLAY_LAYER_Z_INDEX } from '../render/core/commands';
 import type { XpDropAnchorStore } from '../render/overlay/xpDropAnchorStore';
 import { PanelContentScaleProvider } from './panelContentScale';
 import { attachXpDropRow, useXpDropRows, type XpDropPlacement } from './useXpDropRows';
@@ -47,7 +48,7 @@ export function XpDropTargetLayer({
 
   return (
     <PanelContentScaleProvider value={1}>
-      <div className="xp-drop-target-layer" aria-hidden="true">
+      <div className="xp-drop-target-layer" style={{ zIndex: OVERLAY_LAYER_Z_INDEX.xpDrops }} aria-hidden="true">
         {rows.map((row) => (
           <div key={row.drop.key} className="xp-drop" ref={(el) => attachXpDropRow(row, el)}>
             <XpDropContent drop={row.drop} showIcons={showIcons} showPredictedHit={showPredictedHit} />

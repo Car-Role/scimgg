@@ -154,16 +154,22 @@ describe('XpDropProjection', () => {
     expect(offsets(false)).toEqual([0, STACK_SPACING_PX, 2 * STACK_SPACING_PX]);
   });
 
-  it('gives a drop the first free place at speed 0, so a fast weapon never walks them down', () => {
-    // One attack every 2 ticks (1.2s), as a blowpipe: a drop lives 2s, so two show at most.
-    const history = Array.from({ length: 9 }, (_, tick) => frame(tick, tick % 2 === 0 ? [event(tick)] : []));
+  it.each([0, 1, 10, 44])('at speed %s, a fast weapon never walks drops down or draws two over each other', (speed) => {
+    // One attack every 2 ticks (1.2s), as a blowpipe.
+    const history = Array.from({ length: 41 }, (_, tick) => frame(tick, tick % 2 === 0 ? [event(tick)] : []));
     const projection = new XpDropProjection();
-    const offsets = [0, 2, 4, 6, 8].map(
-      (tick) =>
-        projection.sample(snapshot(history, tick * OSRS_TICK_MS), { grouped: true, speed: 0 }).at(-1)?.startOffsetPx,
-    );
 
-    expect(offsets).toEqual([0, STACK_SPACING_PX, 0, STACK_SPACING_PX, 0]);
+    for (let tick = 0; tick <= 40; tick++) {
+      const places = projection
+        .sample(snapshot(history, tick * OSRS_TICK_MS), { grouped: true, speed })
+        .map((drop) => {
+          expect(drop.startOffsetPx).toBeLessThan(2 * STACK_SPACING_PX);
+          return drop.startOffsetPx - ((tick * OSRS_TICK_MS - drop.bornAtMs) / 1000) * speed;
+        })
+        .sort((left, right) => left - right);
+      for (let index = 1; index < places.length; index++)
+        expect(places[index] - places[index - 1]).toBeGreaterThan(STACK_SPACING_PX - 0.01);
+    }
   });
 
   it('keeps original stagger slots when zero skills are filtered', () => {
@@ -257,7 +263,7 @@ describe('XpDropProjection', () => {
     }
   });
 
-  it('retains arbitrarily old stack ancestry at slow speed after a direct seek', () => {
+  it('places a drop in a long slow stack the same after a direct seek as in continuous play', () => {
     const history = Array.from({ length: 101 }, (_, tick) => frame(tick, [event(tick)]));
     const options = { grouped: true, speed: 10 };
     const continuous = new XpDropProjection();
@@ -266,7 +272,6 @@ describe('XpDropProjection', () => {
     const sought = new XpDropProjection().sample(snapshot(history, 60000), options);
 
     expect(sought).toEqual(continuous.sample(snapshot(history, 60000), options));
-    expect(sought.at(-1)?.startOffsetPx).toBe(2000);
     expect(sought).toHaveLength(4);
   });
 

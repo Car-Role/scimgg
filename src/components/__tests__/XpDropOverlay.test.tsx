@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DisplayTimelineSnapshot } from '../../core/displayTimeline';
 import { SimulationEngine } from '../../core/SimulationEngine';
 import { encounterRegistry } from '../../encounters/registry';
+import { OVERLAY_LAYER_Z_INDEX } from '../../render/core/commands';
 import { XpDropAnchorStore } from '../../render/overlay/xpDropAnchorStore';
 import { XpDropOverlay } from '../XpDropOverlay';
 import { XpDropTargetLayer } from '../XpDropTargetLayer';
@@ -149,6 +150,8 @@ describe('XP drops shown on their target', () => {
     expect([...drops].map((drop) => drop.textContent)).toEqual(['100 (25)']);
     expect(drops[0].style.transform).toBe('translate(200.00px, 120.00px) translate(-50%, -100%)');
     expect(drops[0].style.opacity).toBe('1');
+    const layer = container.querySelector<HTMLElement>('.xp-drop-target-layer');
+    expect(Number(layer?.style.zIndex)).toBeGreaterThan(OVERLAY_LAYER_Z_INDEX.hitsplats);
 
     act(() => anchors.set(new Map([['boss', { x: 210, y: 90 }]])));
     expect(drops[0].style.transform).toContain('translate(210.00px, 90.00px)');
