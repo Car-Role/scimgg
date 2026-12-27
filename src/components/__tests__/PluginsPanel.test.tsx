@@ -127,6 +127,9 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onXpDropsShowIconsToggle: noop,
   xpDropsOnTarget: XP_DROP_DEFAULTS.onTarget,
   onXpDropsOnTargetToggle: noop,
+  xpDropsOffsetX: XP_DROP_DEFAULTS.offsetX,
+  xpDropsOffsetY: XP_DROP_DEFAULTS.offsetY,
+  onXpDropsOffsetChange: noop,
   xpDropsSpeed: XP_DROP_DEFAULTS.speed,
   onXpDropsSpeedChange: noop,
   bossHealthBarEnabled: BOSS_HEALTH_BAR_DEFAULTS.enabled,
@@ -1680,6 +1683,27 @@ describe('PluginsPanel Tick Counter colors', () => {
     expect(expandTickCounter(uniform.container).querySelector<HTMLElement>('.tick-color-all__label')?.style.color).toBe(
       '#00ff00',
     );
+  });
+});
+
+describe('PluginsPanel XP Drops offset', () => {
+  it('edits each axis, only while drops are shown on their target', () => {
+    const onXpDropsOffsetChange = vi.fn();
+    const panel = (onTarget: boolean) => (
+      <PluginsPanel {...baseProps} xpDropsOnTarget={onTarget} onXpDropsOffsetChange={onXpDropsOffsetChange} />
+    );
+    const { container, rerender } = render(panel(false));
+    fireEvent.click(screen.getByRole('button', { name: 'XP Drops' }));
+    const inputs = container.querySelectorAll<HTMLInputElement>('.tick-offset-fields input[type="number"]');
+    expect([...inputs].map((input) => input.disabled)).toEqual([true, true]);
+
+    rerender(panel(true));
+    fireEvent.change(inputs[0], { target: { value: '3' } });
+    fireEvent.change(inputs[1], { target: { value: '-15' } });
+    expect(onXpDropsOffsetChange.mock.calls).toEqual([
+      ['x', 3],
+      ['y', -15],
+    ]);
   });
 });
 

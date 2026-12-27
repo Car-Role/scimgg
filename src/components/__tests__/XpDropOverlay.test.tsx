@@ -144,7 +144,7 @@ describe('XP drops shown on their target', () => {
     showTwoDrops();
     const anchors = new XpDropAnchorStore();
     anchors.set(new Map([['boss', { x: 200, y: 120 }]]));
-    const { container, unmount } = render(<XpDropTargetLayer {...props} anchors={anchors} />);
+    const { container, unmount } = render(<XpDropTargetLayer {...props} offsetX={0} offsetY={0} anchors={anchors} />);
     const drops = container.querySelectorAll<HTMLElement>('.xp-drop');
     expect([...drops].map((drop) => drop.textContent)).toEqual(['100 (25)']);
     expect(drops[0].style.transform).toBe('translate(200.00px, 120.00px) translate(-50%, -100%)');
@@ -159,6 +159,21 @@ describe('XP drops shown on their target', () => {
     expect(drops[0].style.opacity).toBe('1');
     unmount();
     expect(timeline.listeners.size).toBe(0);
+  });
+
+  it('moves a drop right and up by its offset, as the plugin does', () => {
+    showTwoDrops();
+    const anchors = new XpDropAnchorStore();
+    anchors.set(new Map([['boss', { x: 200, y: 120 }]]));
+    const layer = (offsetX: number, offsetY: number) => (
+      <XpDropTargetLayer {...props} offsetX={offsetX} offsetY={offsetY} anchors={anchors} />
+    );
+    const { container, rerender } = render(layer(3, -15));
+    const transform = () => container.querySelector<HTMLElement>('.xp-drop')?.style.transform;
+    expect(transform()).toContain('translate(203.00px, 135.00px)');
+
+    rerender(layer(-10, 20));
+    expect(transform()).toContain('translate(190.00px, 100.00px)');
   });
 
   it('leaves the panel only the drops that name no target', () => {

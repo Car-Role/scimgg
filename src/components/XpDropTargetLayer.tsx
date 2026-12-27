@@ -11,6 +11,9 @@ interface XpDropTargetLayerProps {
   grouped: boolean;
   showIcons: boolean;
   speed: number;
+  /** Pixels right of, and above, where a drop would stand: the plugin's "Attach to" x and y offset. */
+  offsetX: number;
+  offsetY: number;
 }
 
 /**
@@ -18,19 +21,27 @@ interface XpDropTargetLayerProps {
  * fills the scene's box, whose pixels the anchors are in, and draws at the hitsplats' own scale.
  * As in the plugin, a drop whose NPC is gone or off screen is not drawn.
  */
-export function XpDropTargetLayer({ anchors, showPredictedHit, grouped, showIcons, speed }: XpDropTargetLayerProps) {
+export function XpDropTargetLayer({
+  anchors,
+  showPredictedHit,
+  grouped,
+  showIcons,
+  speed,
+  offsetX,
+  offsetY,
+}: XpDropTargetLayerProps) {
   const placement = useMemo<XpDropPlacement>(
     () => ({
       includes: (drop) => drop.targetId !== undefined,
       transform: (drop, offsetPx) => {
         const anchor = drop.targetId === undefined ? undefined : anchors.getSnapshot().get(drop.targetId);
         return anchor
-          ? `translate(${anchor.x.toFixed(2)}px, ${(anchor.y + offsetPx).toFixed(2)}px) translate(-50%, -100%)`
+          ? `translate(${(anchor.x + offsetX).toFixed(2)}px, ${(anchor.y - offsetY + offsetPx).toFixed(2)}px) translate(-50%, -100%)`
           : null;
       },
       subscribe: anchors.subscribe,
     }),
-    [anchors],
+    [anchors, offsetX, offsetY],
   );
   const rows = useXpDropRows({ enabled: true, grouped, speed, onTarget: true, placement });
 

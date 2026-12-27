@@ -695,6 +695,8 @@ export interface GridProps {
   xpDropsGrouped?: boolean;
   xpDropsShowIcons?: boolean;
   xpDropsOnTarget?: boolean;
+  xpDropsOffsetX?: number;
+  xpDropsOffsetY?: number;
   xpDropsSpeed?: number;
   xpDropsPosition?: UIPosition | null;
   onXpDropsPositionChange?: (position: UIPosition) => void;
@@ -1540,6 +1542,8 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     xpDropsGrouped = true,
     xpDropsShowIcons = true,
     xpDropsOnTarget = false,
+    xpDropsOffsetX = 0,
+    xpDropsOffsetY = 0,
     xpDropsSpeed = 44,
     xpDropsPosition,
     onXpDropsPositionChange,
@@ -3477,6 +3481,8 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         grouped={xpDropsGrouped}
                         showIcons={xpDropsShowIcons}
                         speed={xpDropsSpeed}
+                        offsetX={xpDropsOffsetX}
+                        offsetY={xpDropsOffsetY}
                       />
                     )}
                   </div>

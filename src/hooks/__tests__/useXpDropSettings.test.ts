@@ -144,6 +144,21 @@ describe('useXpDropSettings', () => {
     );
   });
 
+  it('sets, limits and persists the offset of each axis', () => {
+    const { result } = renderXpDropSettings();
+
+    act(() => {
+      result.current.setOffset('x', 3);
+      result.current.setOffset('y', -1000);
+    });
+
+    expect(result.current).toMatchObject({ offsetX: 3, offsetY: -200 });
+    expect(storageMocks.saveSetting).toHaveBeenLastCalledWith(
+      'osrs-xp-drops',
+      expect.objectContaining({ offsetX: 3, offsetY: -200 }),
+    );
+  });
+
   it('skips saving on the initial mount', () => {
     renderXpDropSettings();
 
