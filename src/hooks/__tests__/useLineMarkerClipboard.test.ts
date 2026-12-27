@@ -48,6 +48,24 @@ describe('useLineMarkerClipboard', () => {
     expect(result.current.lineImportStatus).toBeNull();
   });
 
+  it('takes the last message down on a new import, and shows the next one for its full time', async () => {
+    const { result } = await importText('nonsense');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    act(() => result.current.handleImportLines());
+    expect(result.current.lineImportStatus).toBeNull();
+    await act(async () => {});
+    act(() => {
+      vi.advanceTimersByTime(2999);
+    });
+    expect(result.current.lineImportStatus).toBe('No valid lines found for this encounter');
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.lineImportStatus).toBeNull();
+  });
+
   it.each([
     [null, 'Clipboard empty or access denied'],
     ['nonsense', 'No valid lines found for this encounter'],

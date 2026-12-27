@@ -25,6 +25,9 @@ export function useLineMarkerClipboard({ activeEncounterKind, importLines }: Use
   }, []);
 
   const handleImportLines = useCallback(() => {
+    // Taken down first: the message fades by a CSS animation, which only a new element restarts.
+    window.clearTimeout(clearTimer.current);
+    setLineImportStatus(null);
     readFromClipboard().then((text) => {
       if (!text) {
         showStatus('Clipboard empty or access denied');
