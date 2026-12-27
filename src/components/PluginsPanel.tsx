@@ -272,6 +272,8 @@ interface PluginsPanelProps {
   onXpDropsGroupedToggle: () => void;
   xpDropsShowIcons: boolean;
   onXpDropsShowIconsToggle: () => void;
+  xpDropsOnTarget: boolean;
+  onXpDropsOnTargetToggle: () => void;
   xpDropsSpeed: number;
   onXpDropsSpeedChange: (v: number) => void;
   bossHealthBarEnabled: boolean;
@@ -1199,6 +1201,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onXpDropsGroupedToggle,
   xpDropsShowIcons,
   onXpDropsShowIconsToggle,
+  xpDropsOnTarget,
+  onXpDropsOnTargetToggle,
   xpDropsSpeed,
   onXpDropsSpeedChange,
   bossHealthBarEnabled,
@@ -3340,6 +3344,19 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 />
               </SettingRow>
               <SettingRow
+                isModified={xpDropsOnTarget !== XP_DROP_DEFAULTS.onTarget}
+                onReset={() => {
+                  if (xpDropsOnTarget !== XP_DROP_DEFAULTS.onTarget) onXpDropsOnTargetToggle();
+                }}
+                searchId={pluginSearchId('xpDrops', 'Show on target')}
+              >
+                <OsrsCheckbox
+                  label="Show on target"
+                  checked={xpDropsOnTarget}
+                  onChange={() => onXpDropsOnTargetToggle()}
+                />
+              </SettingRow>
+              <SettingRow
                 isModified={xpDropsSpeed !== XP_DROP_DEFAULTS.speed}
                 onReset={() => onXpDropsSpeedChange(XP_DROP_DEFAULTS.speed)}
                 searchId={pluginSearchId('xpDrops', 'Speed')}
@@ -3347,7 +3364,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 <div className="plugin-setting-row">
                   <span className="plugin-setting-label">Speed:</span>
                   <OsrsNumberInput
-                    min={10}
+                    min={0}
                     max={200}
                     value={xpDropsSpeed}
                     fieldWidth={40}

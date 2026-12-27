@@ -89,6 +89,7 @@ import type { StepMarksInput } from '../render/ghost/stepMarksInput';
 import { isNpcStandingAt } from '../render/npc/npcStanding';
 import type { PlayerSpeechInput } from '../render/overlay/overheadSpeech';
 import type { OverheadNumberPlacement, PlayerOverheadNumbers } from '../render/overlay/UIOverlayRenderer';
+import { XpDropAnchorStore } from '../render/overlay/xpDropAnchorStore';
 import {
   createProjection3D,
   INNER_ZOOM_LEVEL_MIN,
@@ -225,6 +226,7 @@ import { useLayoutMeasure } from './useLayoutMeasure';
 import { ViewportStatusOverlay } from './ViewportStatusOverlay';
 import { VisualTicksOverlay } from './VisualTicksOverlay';
 import { XP_DROP_PANEL, XpDropOverlay } from './XpDropOverlay';
+import { XpDropTargetLayer } from './XpDropTargetLayer';
 import type { HintToastAnchor } from './ZoomHintToast';
 import { ZUK_SET_TIMER_PANEL_HEIGHT, ZukSetTimerOverlay } from './ZukSetTimerOverlay';
 
@@ -692,6 +694,7 @@ export interface GridProps {
   xpDropsShowPredictedHit?: boolean;
   xpDropsGrouped?: boolean;
   xpDropsShowIcons?: boolean;
+  xpDropsOnTarget?: boolean;
   xpDropsSpeed?: number;
   xpDropsPosition?: UIPosition | null;
   onXpDropsPositionChange?: (position: UIPosition) => void;
@@ -1536,6 +1539,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     xpDropsShowPredictedHit = true,
     xpDropsGrouped = true,
     xpDropsShowIcons = true,
+    xpDropsOnTarget = false,
     xpDropsSpeed = 44,
     xpDropsPosition,
     onXpDropsPositionChange,
@@ -1723,6 +1727,8 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   /** The scene's box, holding the viewport whose wheel is the camera zoom. */
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [xpDropAnchors] = useState(() => new XpDropAnchorStore());
+  const drawnXpDropAnchors = xpDropsEnabled && xpDropsOnTarget ? xpDropAnchors : null;
   const replayPresentation = useReplayPresentation();
   const effectiveOverlayScale = replayPresentation ? (replayPresentation.overlayScale ?? 1) : overlayScale;
   /**
@@ -3367,6 +3373,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         animationSmoothing={animationSmoothing}
                         entityHider={entityHider}
                         tzhaarHpTracker={tzhaarHpTracker}
+                        xpDropAnchors={drawnXpDropAnchors}
                         overheadTextPlugins={overheadTextPlugins}
                         pillarAdditions={pillarAdditions}
                         displayEdits={displayEdits}
@@ -3447,6 +3454,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         animationSmoothing={animationSmoothing}
                         entityHider={entityHider}
                         tzhaarHpTracker={tzhaarHpTracker}
+                        xpDropAnchors={drawnXpDropAnchors}
                         overheadTextPlugins={overheadTextPlugins}
                         pillarAdditions={pillarAdditions}
                         displayEdits={displayEdits}
@@ -3460,6 +3468,15 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerSpeech={playerSpeech}
                         onWorldToClientChange={onWorldToClientChange}
                         onSceneReady={onSceneReady}
+                      />
+                    )}
+                    {drawnXpDropAnchors && (
+                      <XpDropTargetLayer
+                        anchors={drawnXpDropAnchors}
+                        showPredictedHit={xpDropsShowPredictedHit}
+                        grouped={xpDropsGrouped}
+                        showIcons={xpDropsShowIcons}
+                        speed={xpDropsSpeed}
                       />
                     )}
                   </div>
@@ -4024,6 +4041,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                       grouped={xpDropsGrouped}
                       showIcons={xpDropsShowIcons}
                       speed={xpDropsSpeed}
+                      onTarget={xpDropsOnTarget}
                       position={mobileHud?.xpDrops ?? xpDropsPosition}
                       onPositionChange={mobileHud ? undefined : onXpDropsPositionChange}
                       locked={mobileHud !== null}

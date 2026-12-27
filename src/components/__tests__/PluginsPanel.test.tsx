@@ -125,6 +125,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onXpDropsGroupedToggle: noop,
   xpDropsShowIcons: XP_DROP_DEFAULTS.showIcons,
   onXpDropsShowIconsToggle: noop,
+  xpDropsOnTarget: XP_DROP_DEFAULTS.onTarget,
+  onXpDropsOnTargetToggle: noop,
   xpDropsSpeed: XP_DROP_DEFAULTS.speed,
   onXpDropsSpeedChange: noop,
   bossHealthBarEnabled: BOSS_HEALTH_BAR_DEFAULTS.enabled,

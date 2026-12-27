@@ -363,6 +363,11 @@ export interface TileMarkerLabelOverlay {
   key: string;
 }
 
+export interface ScreenPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface RenderQueue {
   replayPresentationReady: boolean;
   clear?: { color: ColorRGBA };
@@ -374,6 +379,8 @@ export interface RenderQueue {
   timerBars?: TimerBarOverlay[];
   tickCounters?: TickCounterOverlay[];
   tileMarkerLabels?: TileMarkerLabelOverlay[];
+  /** Where each NPC's attached XP drops stand, by actor id, while the XP Drops plugin asks for it. */
+  xpDropAnchors?: ReadonlyMap<string, ScreenPoint>;
   tick?: number;
   brightness?: number;
   contrast?: number;
@@ -402,6 +409,7 @@ export function resetQueue(queue: RenderQueue, clear?: ColorRGBA): RenderQueue {
   queue.timerBars = undefined;
   queue.tickCounters = undefined;
   queue.tileMarkerLabels = undefined;
+  queue.xpDropAnchors = undefined;
   queue.tick = undefined;
   queue.brightness = undefined;
   queue.contrast = undefined;

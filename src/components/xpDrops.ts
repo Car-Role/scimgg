@@ -1,5 +1,6 @@
 import type { DisplayTimelineSnapshot } from '../core/displayTimeline';
 import { isCoreEvent, type XpSkill } from '../core/events/types';
+import { PLAYER_ACTOR_ID } from '../core/players/playerIds';
 import type { ReplayDisplayFrame } from '../core/ReplayRecorder';
 import { OSRS_TICK_MS } from '../types/simulation';
 
@@ -11,12 +12,16 @@ export const STACK_SPACING_PX = 26;
 export interface XpDropOptions {
   readonly grouped: boolean;
   readonly speed: number;
+  /** Drops stand on their targets, so only drops on one target stack. */
+  readonly onTarget?: boolean;
 }
 
 export interface XpDropEntry {
   readonly key: string;
   readonly skills: readonly { readonly skill: XpSkill; readonly amount: number }[];
   readonly predictedHit: number;
+  /** The NPC attacked, from the player's `attack_started` just before the drop on its tick. */
+  readonly targetId?: string;
   readonly bornAtMs: number;
   readonly startOffsetPx: number;
 }
@@ -52,6 +57,7 @@ export class XpDropProjection {
       this.history !== snapshot.history ||
       this.options?.grouped !== options.grouped ||
       this.options.speed !== options.speed ||
+      this.options.onTarget !== options.onTarget ||
       snapshot.history.length < this.indexedFrames ||
       (this.indexedFrames > 0 && snapshot.history[this.indexedFrames - 1] !== this.indexedTail)
     ) {
@@ -81,7 +87,9 @@ export class XpDropProjection {
     const opening = this.indexedFrames === 0 ? (snapshot.history[0]?.effectContext ?? []) : [];
     for (let frameIndex = this.indexedFrames - opening.length; frameIndex < end; frameIndex++) {
       const frame = frameIndex < 0 ? opening[frameIndex + opening.length] : snapshot.history[frameIndex];
+      let attack: { readonly tick: number; readonly targetId: string } | undefined;
       for (const event of frame.events) {
+        if (isCoreEvent(event, 'attack_started') && event.sourceId === PLAYER_ACTOR_ID) attack = event;
         if (!isCoreEvent(event, 'xp_drop') || this.eventIds.has(event.eventId)) continue;
         this.eventIds.add(event.eventId);
         const groups = options.grouped ? [event.skills] : event.skills.map((skill) => [skill]);
@@ -94,6 +102,7 @@ export class XpDropProjection {
               key: `${event.eventId}:${groupIndex}`,
               skills,
               predictedHit: groupIndex === 0 ? event.predictedHit : 0,
+              ...(attack?.tick === event.tick ? { targetId: attack.targetId } : {}),
               bornAtMs: event.tick * OSRS_TICK_MS + groupIndex * UNGROUPED_DELAY_MS,
               startOffsetPx: 0,
             },
@@ -113,13 +122,29 @@ export class XpDropProjection {
     tail.sort((left, right) => left.entry.bornAtMs - right.entry.bornAtMs || left.order - right.order);
     this.spawns.length = start;
     for (const spawn of tail) {
-      const previous = this.spawns.at(-1)?.entry;
-      const ageMs = previous ? spawn.entry.bornAtMs - previous.bornAtMs : LIFETIME_MS;
-      const startOffsetPx =
-        previous && ageMs < LIFETIME_MS
-          ? Math.max(0, previous.startOffsetPx - (ageMs / 1000) * options.speed + STACK_SPACING_PX)
-          : 0;
-      this.spawns.push({ ...spawn, entry: { ...spawn.entry, startOffsetPx } });
+      this.spawns.push({ ...spawn, entry: { ...spawn.entry, startOffsetPx: this.startOffset(spawn.entry, options) } });
     }
+  }
+
+  /** How far below the spawn point a drop starts, to clear the ones still showing where it does. */
+  private startOffset(entry: XpDropEntry, options: XpDropOptions): number {
+    const showing: XpDropEntry[] = [];
+    for (let index = this.spawns.length - 1; index >= 0; index--) {
+      const earlier = this.spawns[index].entry;
+      if (entry.bornAtMs - earlier.bornAtMs >= LIFETIME_MS) break;
+      if (!options.onTarget || earlier.targetId === entry.targetId) showing.push(earlier);
+    }
+    if (options.speed === 0) {
+      // Drops that never rise free their place only by expiring, so take the first free one: under
+      // the previous drop, a fast weapon's drops would walk down the screen without end.
+      const taken = new Set(showing.map((earlier) => earlier.startOffsetPx));
+      let offset = 0;
+      while (taken.has(offset)) offset += STACK_SPACING_PX;
+      return offset;
+    }
+    const previous = showing[0];
+    if (!previous) return 0;
+    const ageMs = entry.bornAtMs - previous.bornAtMs;
+    return Math.max(0, previous.startOffsetPx - (ageMs / 1000) * options.speed + STACK_SPACING_PX);
   }
 }
