@@ -233,6 +233,8 @@ interface PluginsPanelProps {
   onDeactivateAllLinePresets: () => void;
   onRemoveLineMarker: (x: number, y: number, orientation: 'horizontal' | 'vertical') => void;
   onClearAllLineMarkers: () => void;
+  onImportLineMarkers: () => void;
+  lineImportStatus?: string;
   /**
    * A replay is drawing its recorder's markers, so both marker sections show the
    * viewer's own saved setup while editing it would change nothing on screen — and
@@ -1169,6 +1171,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onDeactivateAllLinePresets,
   onRemoveLineMarker,
   onClearAllLineMarkers,
+  onImportLineMarkers,
+  lineImportStatus,
   markersReadOnly = false,
   pluginsReadOnly = false,
   layoutReadOnly = false,
@@ -2436,7 +2440,16 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                       >
                         Clear All
                       </OsrsButton>
+                      <OsrsButton
+                        variant="small"
+                        className="tile-marker-io-btn"
+                        onClick={onImportLineMarkers}
+                        disabled={markersReadOnly}
+                      >
+                        Import
+                      </OsrsButton>
                     </div>
+                    {lineImportStatus && <div className="tile-marker-io-status">{lineImportStatus}</div>}
                   </div>
                 </div>
 

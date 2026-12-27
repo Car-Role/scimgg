@@ -101,6 +101,7 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onDeactivateAllLinePresets: noop,
   onRemoveLineMarker: noop,
   onClearAllLineMarkers: noop,
+  onImportLineMarkers: noop,
   npcHighlights: [],
   showNpcHighlights: true,
   onToggleShowNpcHighlights: noop,
